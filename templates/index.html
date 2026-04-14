@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Automated Email Sender</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <div class="container">
+    <center><h1>Automated Email Sender</h1></center>
+    <hr>
+    <br>
+    <p>Upload a CSV of contacts and send personalized emails in one click.</p>
+
+    <div class="form-box">
+      <label>Email Subject</label>
+      <input type="text" id="subject" placeholder="Enter subject..." />
+
+      <label>Email Body <span>(use {{name}} for personalization)</span></label>
+      <textarea id="body" rows="6" placeholder="Hello {{name}}, ..."></textarea>
+
+      <label>Upload Contacts CSV</label>
+      <input type="file" id="csvfile" accept=".csv" />
+
+      <button onclick="sendEmails()">Send Emails</button>
+    </div>
+
+    <div id="results"></div>
+  </div>
+
+  <script>
+    async function sendEmails() {
+      const subject = document.getElementById("subject").value;
+      const body    = document.getElementById("body").value;
+      const csvfile = document.getElementById("csvfile").files[0];
+
+      if (!subject || !body || !csvfile) {
+        alert("Please fill all fields and upload a CSV file.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("subject", subject);
+      formData.append("body", body);
+      formData.append("csvfile", csvfile);
+
+      document.getElementById("results").innerHTML = "<p>⏳ Sending emails...</p>";
+
+      const response = await fetch("/send", { method: "POST", body: formData });
+      const data     = await response.json();
+
+      if (data.status === "done") {
+        let html = "<h2>Results:</h2><table><tr><th>Email</th><th>Status</th></tr>";
+        data.results.forEach(r => {
+          html += `<tr><td>${r.email}</td><td>${r.status}</td></tr>`;
+        });
+        html += "</table>";
+        document.getElementById("results").innerHTML = html;
+      } else {
+        document.getElementById("results").innerHTML = `<p style="color:red">${data.message}</p>`;
+      }
+    }
+  </script>
+
+</body>
+</html>
